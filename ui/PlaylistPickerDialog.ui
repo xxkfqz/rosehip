@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+    <class>PlaylistPickerDialog</class>
+    <widget class="QDialog" name="PlaylistPickerDialog">
+        <property name="geometry">
+            <rect>
+                <x>0</x>
+                <y>0</y>
+                <width>420</width>
+                <height>480</height>
+            </rect>
+        </property>
+        <property name="windowTitle">
+            <string>Add to playlist</string>
+        </property>
+        <layout class="QVBoxLayout" name="mainLayout">
+            <item>
+                <widget class="QLineEdit" name="searchEdit">
+                    <property name="placeholderText">
+                        <string>Search playlists…</string>
+                    </property>
+                    <property name="clearButtonEnabled">
+                        <bool>true</bool>
+                    </property>
+                </widget>
+            </item>
+            <item>
+                <widget class="QTableWidget" name="playlistsTable">
+                    <attribute name="verticalHeaderVisible">
+                        <bool>false</bool>
+                    </attribute>
+                    <column>
+                        <property name="text">
+                            <string>Name</string>
+                        </property>
+                    </column>
+                    <column>
+                        <property name="text">
+                            <string>Tracks</string>
+                        </property>
+                    </column>
+                </widget>
+            </item>
+            <item>
+                <widget class="QPushButton" name="newPlaylistBtn">
+                    <property name="text">
+                        <string>New playlist</string>
+                    </property>
+                </widget>
+            </item>
+        </layout>
+    </widget>
+    <resources/>
+    <connections/>
+</ui>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+    <class>SettingsDialog</class>
+    <widget class="QDialog" name="SettingsDialog">
+        <property name="geometry">
+            <rect>
+                <x>0</x>
+                <y>0</y>
+                <width>460</width>
+                <height>200</height>
+            </rect>
+        </property>
+        <property name="windowTitle">
+            <string>Preferences</string>
+        </property>
+        <layout class="QVBoxLayout" name="mainLayout">
+            <item>
+                <layout class="QFormLayout" name="formLayout">
+                    <item row="0" column="0">
+                        <widget class="QLabel" name="cueEncodingLabel">
+                            <property name="text">
+                                <string>CUE fallback encoding:</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="0" column="1">
+                        <widget class="QComboBox" name="cueEncodingCombo">
+                            <property name="editable">
+                                <bool>true</bool>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="1" column="0" colspan="2">
+                        <widget class="QLabel" name="cueEncodingHint">
+                            <property name="text">
+                                <string>Used when the encoding of a CUE file cannot be detected automatically. Enter any Python codec name.</string>
+                            </property>
+                            <property name="wordWrap">
+                                <bool>true</bool>
+                            </property>
+                            <property name="styleSheet">
+                                <string notr="true">color: gray;</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="2" column="0">
+                        <widget class="QLabel" name="pageSizeLabel">
+                            <property name="text">
+                                <string>Tracks per page:</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="2" column="1">
+                        <widget class="QSpinBox" name="pageSizeSpinBox">
+                            <property name="minimum">
+                                <number>0</number>
+                            </property>
+                            <property name="maximum">
+                                <number>1000000</number>
+                            </property>
+                            <property name="value">
+                                <number>1000</number>
+                            </property>
+                            <property name="toolTip">
+                                <string>Set to 0 to disable pagination.</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="3" column="0" colspan="2">
+                        <widget class="QLabel" name="pageSizeHint">
+                            <property name="text">
+                                <string>Number of tracks loaded per page. Set to 0 to disable pagination and load all tracks at once (may be slow on large libraries).</string>
+                            </property>
+                            <property name="wordWrap">
+                                <bool>true</bool>
+                            </property>
+                            <property name="styleSheet">
+                                <string notr="true">color: gray;</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="4" column="0">
+                        <widget class="QLabel" name="coverSizeLabel">
+                            <property name="text">
+                                <string>Max cover size (KB):</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="4" column="1">
+                        <widget class="QSpinBox" name="coverSizeSpinBox">
+                            <property name="minimum">
+                                <number>0</number>
+                            </property>
+                            <property name="maximum">
+                                <number>10485760</number>
+                            </property>
+                            <property name="value">
+                                <number>512</number>
+                            </property>
+                            <property name="toolTip">
+                                <string>Maximum size of cover art file. 0 = no limit.</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="5" column="0" colspan="2">
+                        <widget class="QLabel" name="coverSizeHint">
+                            <property name="text">
+                                <string>Covers larger than this are not shown. Set to 0 to disable the limit.</string>
+                            </property>
+                            <property name="wordWrap">
+                                <bool>true</bool>
+                            </property>
+                            <property name="styleSheet">
+                                <string notr="true">color: gray;</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="6" column="0">
+                        <widget class="QLabel" name="trackFormatLabel">
+                            <property name="text">
+                                <string>Track display format:</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="6" column="1">
+                        <widget class="QLineEdit" name="trackFormatEdit">
+                            <property name="placeholderText">
+                                <string>%A - %t</string>
+                            </property>
+                        </widget>
+                    </item>
+                    <item row="7" column="0" colspan="2">
+                        <widget class="QLabel" name="trackFormatHint">
+                            <property name="text">
+                                <string>Placeholders: %T = track number, %A = artist, %a = album, %y = year, %t = title. Used in sidebar "Track" column.</string>
+                            </property>
+                            <property name="wordWrap">
+                                <bool>true</bool>
+                            </property>
+                            <property name="styleSheet">
+                                <string notr="true">color: gray;</string>
+                            </property>
+                        </widget>
+                    </item>
+                </layout>
+            </item>
+            <item>
+                <spacer name="verticalSpacer">
+                    <property name="orientation">
+                        <enum>Qt::Orientation::Vertical</enum>
+                    </property>
+                    <property name="sizeHint" stdset="0">
+                        <size>
+                            <width>20</width>
+                            <height>40</height>
+                        </size>
+                    </property>
+                </spacer>
+            </item>
+            <item>
+                <widget class="QDialogButtonBox" name="buttonBox">
+                    <property name="standardButtons">
+                        <set>QDialogButtonBox::StandardButton::Ok|QDialogButtonBox::StandardButton::Cancel</set>
+                    </property>
+                </widget>
+            </item>
+        </layout>
+    </widget>
+    <resources/>
+    <connections/>
+</ui>
