@@ -8,6 +8,7 @@ A music player designed for convenient management of a large music library.
 - Python ≥3.14
 - libcue
 - FFmpeg
+- Other dependencies from requirements.txt
 
 
 ## Building and running
@@ -20,4 +21,6 @@ cd ..
 ln -s ./librosehip/librosehip.so librosehip.so
 python -m venv .venv
 ./.venv/bin/pip install -r ./requirements.txt
+# Running
+./.venv/bin/python ./main.py
 ```
