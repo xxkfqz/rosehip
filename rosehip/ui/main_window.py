@@ -807,8 +807,24 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 tracks = self._filter_tracks_by_albums(
                     tracks, self._selected_albums
                 )
+            if self._selected_artists or self._selected_albums:
+                tracks = self._sort_by_album_track(tracks)
             return tracks
         return self._loaded_tracks
+
+    @staticmethod
+    def _sort_by_album_track(tracks) -> list:
+        """Sorts tracks by album → disc number → track number → title.
+
+        Used after filtering so album ordering is preserved when a track's
+        artist field differs from the album artist (compilations).
+        """
+        return sorted(tracks, key=lambda t: (
+            (t["album"] or "").lower(),
+            t["disc_number"] or 0,
+            t["track_number"] or 0,
+            (t["title"] or "").lower(),
+        ))
 
     def _query_filtered_tracks(self, limit: int = -1, offset: int = 0) -> list:
         query = (self._current_query or "").strip()
@@ -1832,22 +1848,20 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
 
     def _get_artist_track_ids(self, artist_key) -> list[int]:
         if self._has_effective_query():
-            return [
-                t["id"] for t in self._filter_tracks_by_artists(
-                    self._loaded_tracks, [artist_key]
-                )
-            ]
+            filtered = self._filter_tracks_by_artists(
+                self._loaded_tracks, [artist_key]
+            )
+            return [t["id"] for t in self._sort_by_album_track(filtered)]
         if artist_key == UNKNOWN_SENTINEL:
             return self.db.get_track_ids_for_artist("", UNKNOWN_LABEL)
         return self.db.get_track_ids_for_artist("", artist_key)
 
     def _get_album_track_ids(self, album_key) -> list[int]:
         if self._has_effective_query():
-            return [
-                t["id"] for t in self._filter_tracks_by_albums(
-                    self._loaded_tracks, [album_key]
-                )
-            ]
+            filtered = self._filter_tracks_by_albums(
+                self._loaded_tracks, [album_key]
+            )
+            return [t["id"] for t in self._sort_by_album_track(filtered)]
         if album_key == UNKNOWN_SENTINEL:
             return self.db.get_track_ids_for_album("", UNKNOWN_LABEL, "")
         album, album_artist = album_key

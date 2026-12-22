@@ -812,8 +812,7 @@ class TrackDB:
             SELECT t.*
             FROM tracks t {join}
             WHERE t.deleted_at_ms IS NULL {fts_clause} {where_extra}
-            ORDER BY t.artist COLLATE NOCASE,
-                     t.album COLLATE NOCASE,
+            ORDER BY t.album COLLATE NOCASE,
                      t.disc_number,
                      t.track_number,
                      t.title COLLATE NOCASE
@@ -1112,8 +1111,8 @@ class TrackDB:
             _, rec = item
             return (
                 0 if rec["is_unknown"] else 1,
-                rec["album_artist"].lower(),
                 rec["album"].lower(),
+                rec["album_artist"].lower(),
             )
 
         return [
@@ -1270,8 +1269,8 @@ class TrackDB:
               AND TRIM(COALESCE(t.album,'')) != ''
             GROUP BY t.album COLLATE NOCASE,
                      COALESCE(t.album_artist, t.artist, '') COLLATE NOCASE
-            ORDER BY COALESCE(t.album_artist, t.artist, '') COLLATE NOCASE,
-                     t.album COLLATE NOCASE
+            ORDER BY t.album COLLATE NOCASE,
+                     COALESCE(t.album_artist, t.artist, '') COLLATE NOCASE
         """, params).fetchall()
         for row in rows:
             result.append({
