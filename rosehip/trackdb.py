@@ -812,7 +812,8 @@ class TrackDB:
             SELECT t.*
             FROM tracks t {join}
             WHERE t.deleted_at_ms IS NULL {fts_clause} {where_extra}
-            ORDER BY t.album COLLATE NOCASE,
+            ORDER BY t.year,
+                     t.album COLLATE NOCASE,
                      t.disc_number,
                      t.track_number,
                      t.title COLLATE NOCASE
