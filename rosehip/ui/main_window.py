@@ -20,14 +20,17 @@ from PySide6.QtCore import (
     QTimer,
     QUrl,
 )
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtUiTools import loadUiType
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
+    QComboBox,
     QDialog,
     QFileDialog,
     QHeaderView,
     QInputDialog,
+    QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -147,8 +150,13 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
         self._setup_headers()
         self._setup_selection()
         self._setup_connections()
+        self._setup_shortcuts()
 
-        self.trackInfo.installEventFilter(self)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
+
+        self._setup_search_debounce()
 
         self._setup_search_debounce()
         self._restore_window_state()
@@ -328,6 +336,13 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key.Key_Escape:
+            # Escape inside a search field first unfocuses it (the text
+            # stays in place). The next Escape clears artist/album filters.
+            fw = QApplication.focusWidget()
+            if fw is self.trackSearch or fw is self.currentPlaylistSearch:
+                fw.clearFocus()
+                event.accept()
+                return
             if self._selected_artists or self._selected_albums:
                 self._clear_filters()
                 event.accept()
@@ -344,6 +359,89 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
         finally:
             self._refreshing = False
         self._run_search(reset=True, clear_filters=False)
+
+    # ==================================================================
+    # Keyboard shortcuts
+    # ==================================================================
+
+    def _setup_shortcuts(self) -> None:
+        """Sets up shortcuts that don't have a matching menu action.
+
+        Space / arrows are NOT handled here — QPushButton and QSlider
+        accept ShortcutOverride for them, so a QShortcut wouldn't fire while
+        they have focus. Those are handled in the app-wide `eventFilter`.
+        """
+        self._shortcut_focus_track_search = QShortcut(
+            QKeySequence("Ctrl+F"), self
+        )
+        self._shortcut_focus_track_search.activated.connect(
+            self._focus_track_search
+        )
+
+        self._shortcut_focus_playlist_search = QShortcut(
+            QKeySequence("Ctrl+Shift+F"), self
+        )
+        self._shortcut_focus_playlist_search.activated.connect(
+            self._focus_playlist_search
+        )
+
+        self._shortcut_playlists_tab = QShortcut(
+            QKeySequence("Ctrl+P"), self
+        )
+        self._shortcut_playlists_tab.activated.connect(self._goto_playlists_tab)
+
+    def _focus_track_search(self) -> None:
+        """Moves focus to the tracks search field (Ctrl+F)."""
+        self.mainTabWidget.setCurrentWidget(self.libraryTab)
+        self.trackSearch.setFocus()
+        self.trackSearch.selectAll()
+
+    def _focus_playlist_search(self) -> None:
+        """Moves focus to the sidebar playlist search field (Ctrl+Shift+F)."""
+        self.currentPlaylistSearch.setFocus()
+        self.currentPlaylistSearch.selectAll()
+
+    def _goto_playlists_tab(self) -> None:
+        """Switches to the Playlists tab (Ctrl+P)."""
+        self.mainTabWidget.setCurrentWidget(self.playlistsTab)
+
+    def _is_text_input_focused(self) -> bool:
+        """True when a text-input widget has keyboard focus.
+
+        Used to suppress Space/arrow handling while the user types in the
+        search fields, spin boxes (their internal QLineEdit gets focus),
+        or dropdowns.
+        """
+        fw = QApplication.focusWidget()
+        return isinstance(fw, (QLineEdit, QComboBox))
+
+    def _on_play_pause_shortcut(self) -> None:
+        """Space — toggle play/pause."""
+        if self._current_track_id is not None and self.player.is_playing():
+            self._on_pause_clicked()
+        else:
+            self._on_play_clicked()
+
+    def _seek_relative_us(self, delta_us: int) -> None:
+        """Seek forward (positive delta) or backward (negative delta) by
+        the given number of microseconds, clamped to the current track.
+        """
+        if self._current_track_id is None:
+            return
+        try:
+            cur_us = self.player.get_position_us()
+        except AudioPlayerError:
+            return
+
+        track_start_us = self._current_track_start_us
+        track_end_us = track_start_us + self._current_track_duration_us
+        new_abs_us = cur_us + delta_us
+        new_abs_us = max(track_start_us, min(track_end_us, new_abs_us))
+
+        try:
+            self.player.seek(new_abs_us)
+        except AudioPlayerError:
+            return
 
     # ==================================================================
     # Menu actions
@@ -562,7 +660,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 """
                 SELECT * FROM tracks
                 WHERE deleted_at_ms IS NULL
-                ORDER BY artist COLLATE NOCASE,
+                ORDER BY year,
                          album COLLATE NOCASE,
                          disc_number,
                          track_number,
@@ -573,7 +671,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             """
             SELECT * FROM tracks
             WHERE deleted_at_ms IS NULL
-            ORDER BY artist COLLATE NOCASE,
+            ORDER BY year,
                      album COLLATE NOCASE,
                      disc_number,
                      track_number,
@@ -814,12 +912,14 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
 
     @staticmethod
     def _sort_by_album_track(tracks) -> list:
-        """Sorts tracks by album → disc number → track number → title.
+        """Sorts tracks for display: year → album → disc → track → title.
 
-        Used after filtering so album ordering is preserved when a track's
-        artist field differs from the album artist (compilations).
+        Matches the SQL ORDER BY used in `_fetch_tracks` and
+        `_query_filtered_tracks`. Tracks without a year sort first
+        (SQLite NULL-first semantics).
         """
         return sorted(tracks, key=lambda t: (
+            (t["year"] is not None, t["year"] or 0),
             (t["album"] or "").lower(),
             t["disc_number"] or 0,
             t["track_number"] or 0,
@@ -869,7 +969,8 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             SELECT t.*
             FROM tracks t {join}
             WHERE t.deleted_at_ms IS NULL {fts_clause} {artist_clause} {album_clause}
-            ORDER BY t.album COLLATE NOCASE,
+            ORDER BY t.year,
+                     t.album COLLATE NOCASE,
                      t.disc_number,
                      t.track_number,
                      t.title COLLATE NOCASE
@@ -2599,9 +2700,32 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
     # ==================================================================
 
     def eventFilter(self, obj, event) -> bool:
+        # --- Global Space / Left / Right handling ---
+        # Only when the main window is the active window (skips modal
+        # dialogs, popup menus, and other top-level windows), and no text
+        # input is focused.
+        if (
+                event.type() == QEvent.Type.KeyPress
+                and self.isActiveWindow()
+                and event.modifiers() == Qt.KeyboardModifier.NoModifier
+                and not self._is_text_input_focused()
+        ):
+            key = event.key()
+            if key == Qt.Key.Key_Space:
+                self._on_play_pause_shortcut()
+                return True
+            if key == Qt.Key.Key_Left:
+                self._seek_relative_us(-5_000_000)
+                return True
+            if key == Qt.Key.Key_Right:
+                self._seek_relative_us(5_000_000)
+                return True
+
+        # --- trackInfo resize ---
         if obj is self.trackInfo and event.type() == QEvent.Type.Resize:
             if self._track_info_track is not None:
                 self._render_track_info_page()
+
         return super().eventFilter(obj, event)
 
     # ==================================================================
@@ -2625,6 +2749,10 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
         if self._scan_worker is not None and self._scan_worker.isRunning():
             self._scan_worker.requestInterruption()
             self._scan_worker.wait(3000)
+
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
 
         self._save_window_state()
 
