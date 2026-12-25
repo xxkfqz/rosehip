@@ -882,7 +882,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 if has_unknown:
                     result.append(t)
                 continue
-            aa = ((t["album_artist"] or t["artist"]) or "").strip().lower()
+            aa = (t["album_artist"] or "").strip().lower()
             if (album.lower(), aa) in known_lower:
                 result.append(t)
         return result
@@ -958,7 +958,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             else:
                 album_name, album_artist = key
                 album_parts.append(
-                    "(t.album = ? AND COALESCE(t.album_artist, t.artist, '') = ?)"
+                    "(t.album = ? AND COALESCE(t.album_artist, '') = ?)"
                 )
                 params.extend([album_name, album_artist])
         album_clause = (
@@ -1914,6 +1914,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 it = self.artists.item(row, 0)
                 if it and it.data(Qt.ItemDataRole.UserRole) == album_artist:
                     self.artists.selectRow(row)
+                    self.artists.scrollToItem(it)
                     break
 
         # Now find the target album.
@@ -2183,7 +2184,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
         """
         album = (track["album"] or "").strip()
         artist = (track["artist"] or "").strip()
-        album_artist = (track["album_artist"] or artist).strip()
+        album_artist = (track["album_artist"] or "").strip()
 
         if album:
             tids = self.db.get_track_ids_for_album("", album, album_artist)
@@ -2401,9 +2402,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 goto_artist.setEnabled(False)
 
             album = (primary["album"] or "").strip()
-            album_artist = (
-                    (primary["album_artist"] or primary["artist"]) or ""
-            ).strip()
+            album_artist = (primary["album_artist"] or "").strip()
             goto_album = menu.addAction(self.tr("Go to album"))
             if album:
                 goto_album.triggered.connect(
@@ -2640,9 +2639,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
 
             # --- Go to album ---
             album = (track["album"] or "").strip()
-            album_artist = (
-                    (track["album_artist"] or track["artist"]) or ""
-            ).strip()
+            album_artist = (track["album_artist"] or "").strip()
             goto_album = menu.addAction(self.tr("Go to album"))
             if album:
                 goto_album.triggered.connect(

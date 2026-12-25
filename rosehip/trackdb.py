@@ -1087,7 +1087,7 @@ class TrackDB:
                 label = UNKNOWN_LABEL
                 aa = ""
             else:
-                aa = (t["album_artist"] or t["artist"] or "").strip()
+                aa = (t["album_artist"] or "").strip()
                 key = (album.lower(), aa.lower())
                 is_unknown = False
                 label = album
@@ -1262,16 +1262,16 @@ class TrackDB:
 
         rows = self.conn.execute(f"""
             SELECT t.album AS album,
-                   COALESCE(t.album_artist, t.artist, '') AS album_artist,
+                   COALESCE(t.album_artist, '') AS album_artist,
                    MIN(t.year) AS year,
                    COUNT(*) AS track_count
             FROM tracks t {join}
             WHERE t.deleted_at_ms IS NULL {fts_clause} {artist_clause}
               AND TRIM(COALESCE(t.album,'')) != ''
             GROUP BY t.album COLLATE NOCASE,
-                     COALESCE(t.album_artist, t.artist, '') COLLATE NOCASE
+                     COALESCE(t.album_artist, '') COLLATE NOCASE
             ORDER BY t.album COLLATE NOCASE,
-                     COALESCE(t.album_artist, t.artist, '') COLLATE NOCASE
+                     COALESCE(t.album_artist, '') COLLATE NOCASE
         """, params).fetchall()
         for row in rows:
             result.append({
@@ -1352,7 +1352,7 @@ class TrackDB:
                 SELECT t.id FROM tracks t {join}
                 WHERE t.deleted_at_ms IS NULL {fts_clause}
                   AND t.album = ?
-                  AND COALESCE(t.album_artist, t.artist, '') = ?
+                  AND COALESCE(t.album_artist, '') = ?
                 ORDER BY t.disc_number, t.track_number, t.title COLLATE NOCASE
             """
             params = prefix + (album, album_artist)
