@@ -1654,29 +1654,46 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
     # Playback
     # ==================================================================
 
-    def _resolve_audio_file(self, track) -> str:
-        """Returns the real audio file path for playback."""
-        if track["cue_start_secs"] is None:
-            return track["file_path"]
+    def _resolve_audio_file(self, track) -> Optional[str]:
+        """Returns the real audio file path for playback, or None if the
+        file does not exist on disk.
 
+        * Regular tracks — `file_path`.
+        * CUE tracks — the audio file referenced by the CUE sheet: first
+          from metadata (`audio_file_path`), then by parsing the CUE
+          (FILE directive). The .cue file itself is NOT returned — it is
+          not audio and cannot be played by FFmpeg.
+
+        None is returned when no existing audio file could be found. The
+        caller is expected to show a "file is missing" error.
+        """
+        if track["cue_start_secs"] is None:
+            path = track["file_path"]
+            return path if path and os.path.isfile(path) else None
+
+        # CUE track — try the path stored in metadata first.
         import json as _json
         try:
             metadata = _json.loads(track["metadata"]) if track["metadata"] else {}
             cue_meta = metadata.get("cue") or {}
             audio_path = cue_meta.get("audio_file_path")
-            if audio_path and os.path.exists(audio_path):
+            if audio_path and os.path.isfile(audio_path):
                 return audio_path
         except (_json.JSONDecodeError, TypeError, AttributeError):
             pass
 
+        # Fallback: parse the CUE for its FILE directive.
         cue_path = track["file_path"]
-        if cue_path.lower().endswith(".cue") and os.path.exists(cue_path):
+        if (cue_path
+                and cue_path.lower().endswith(".cue")
+                and os.path.isfile(cue_path)):
             audio_name = TagReader.peek_cue_audio_filename(cue_path)
             if audio_name:
                 audio_path = os.path.join(os.path.dirname(cue_path), audio_name)
-                if os.path.exists(audio_path):
+                if os.path.isfile(audio_path):
                     return audio_path
-        return track["file_path"]
+
+        return None
 
     def _play_track(self, track_id: int) -> bool:
         # Finalize stats of the previous track first.
@@ -1692,6 +1709,9 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             return False
 
         audio_path = self._resolve_audio_file(track)
+        if audio_path is None:
+            self._show_missing_file_error(track)
+            return False
 
         try:
             self.player.open(audio_path)
@@ -1911,7 +1931,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
     def _open_directory_for_track(self, track) -> None:
         """Opens the file's directory in the system file manager."""
         audio_path = self._resolve_audio_file(track)
-        if audio_path and os.path.exists(audio_path):
+        if audio_path:
             directory = os.path.dirname(audio_path)
         else:
             directory = os.path.dirname(track["file_path"])
@@ -2018,6 +2038,32 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
         added = self._add_tracks_to_playlist([track_id])
         if added:
             self.statusBar().showMessage(self.tr("Added to playlist"), 2000)
+
+    def _show_missing_file_error(self, track) -> None:
+        """Shows a warning when the audio file for playback is missing.
+
+        Two different texts:
+          * regular track — the file_path itself is missing;
+          * CUE track — the .cue exists (or not), but the audio file
+            referenced by the CUE sheet is missing.
+        """
+        is_cue = track["cue_start_secs"] is not None
+
+        if is_cue:
+            title = self.tr("Audio file is missing")
+            message = self._tr(
+                "The audio file referenced by the CUE sheet is missing:\n\n%1",
+                track["file_path"],
+            )
+        else:
+            title = self.tr("File not found")
+            message = self._tr(
+                "The file does not exist on disk:\n\n%1",
+                track["file_path"],
+            )
+
+        QMessageBox.warning(self, title, message)
+        self.statusBar().showMessage(title, 3000)
 
     # ==================================================================
     # "Add to playlist" picker dialog
