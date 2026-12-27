@@ -31,14 +31,19 @@ static void on_process(void *userdata)
         buf->datas[0].chunk->offset = 0;
         buf->datas[0].chunk->stride = stride;
         buf->datas[0].chunk->size = got;
-        if (got < want) memset(dst + got, 0, want - got);
+        if (got < want)
+            memset(dst + got, 0, want - got);
 
-        int64_t delta_us = (int64_t)got * 1000000LL /
-                           ((int64_t)sink->rate * sink->bytes_per_frame);
+        int64_t delta_us = (int64_t)got * 1000000LL / ((int64_t)sink->rate * sink->bytes_per_frame);
         atomic_fetch_add(&sink->played_us, delta_us);
     }
     else
-        buf->datas[0].chunk->size = 0;
+    {
+        memset(dst, 0, want);
+        buf->datas[0].chunk->offset = 0;
+        buf->datas[0].chunk->stride = stride;
+        buf->datas[0].chunk->size = want;
+    }
 
     pw_stream_queue_buffer(sink->stream, b);
 
@@ -98,7 +103,8 @@ int pw_sink_init(PipeWireSink *sink, RingBuffer *ring, int rate, int channels, e
 
     int _argc = 1;
     char *_argv[] = {"Rosehip", NULL};
-    pw_init(&_argc, _argv);
+    char **_argv_ptr = _argv;
+    pw_init(&_argc, &_argv_ptr);
 
     sink->loop = pw_thread_loop_new("rosehip", NULL);
     if (!sink->loop)

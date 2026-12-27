@@ -15,6 +15,7 @@ typedef struct RingBuffer
 {
     uint8_t *data;
     size_t capacity;
+    size_t stride;
     _Atomic size_t write_pos;
     _Atomic size_t read_pos;
     _Atomic bool eof;
@@ -24,7 +25,7 @@ typedef struct RingBuffer
     pthread_cond_t  cond_data;
 } RingBuffer;
 
-[[nodiscard]] int  rb_init(RingBuffer *rb, size_t capacity);
+[[nodiscard]] int  rb_init(RingBuffer *rb, size_t capacity, size_t stride);
 void               rb_destroy(RingBuffer *rb);
 void               rb_reset(RingBuffer *rb);
 

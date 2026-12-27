@@ -3,13 +3,14 @@
 
 #include "ringbuf.h"
 
-int rb_init(RingBuffer *rb, size_t capacity)
+int rb_init(RingBuffer *rb, size_t capacity, size_t stride)
 {
     memset(rb, 0, sizeof(*rb));
     rb->data = malloc(capacity);
     if (!rb->data)
         return -1;
     rb->capacity = capacity;
+    rb->stride = stride > 0 ? stride : 1;
 
     atomic_store(&rb->write_pos, 0);
     atomic_store(&rb->read_pos, 0);
@@ -104,15 +105,18 @@ int rb_write(RingBuffer *rb, const uint8_t *src, size_t len)
             break;
 
         size_t free_space = rb->capacity - rb_used(rb) - 1;
-        if (free_space == 0)
+        size_t chunk = len - written;
+        if (chunk > free_space)
+            chunk = free_space;
+
+        if (rb->stride > 1)
+            chunk -= chunk % rb->stride;
+
+        if (chunk == 0)
         {
             pthread_cond_wait(&rb->cond_space, &rb->mtx);
             continue;
         }
-
-        size_t chunk = len - written;
-        if (chunk > free_space)
-            chunk = free_space;
 
         size_t w = atomic_load(&rb->write_pos);
         size_t first = rb->capacity - w;

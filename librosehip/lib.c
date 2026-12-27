@@ -98,7 +98,7 @@ int ap_open(AudioPlayer *ap, const char *filepath)
     if (ap->opened)
         ap_close(ap);
 
-    if (rb_init(&ap->ring, RING_CAPACITY) < 0)
+    if (rb_init(&ap->ring, RING_CAPACITY, PW_CHANNELS * sizeof(float)) < 0)
     {
         set_error(ap, "rb_init failed");
         return AP_ERR_NO_MEMORY;
