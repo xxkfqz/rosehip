@@ -394,7 +394,14 @@
                                     <widget class="QWidget" name="verticalLayoutWidget">
                                         <layout class="QVBoxLayout" name="sidebar">
                                             <item>
-                                                <widget class="QLineEdit" name="currentPlaylistSearch"/>
+                                                <widget class="QLineEdit" name="currentPlaylistSearch">
+                                                    <property name="placeholderText">
+                                                        <string>Search in playlist…</string>
+                                                    </property>
+                                                    <property name="clearButtonEnabled">
+                                                        <bool>true</bool>
+                                                    </property>
+                                                </widget>
                                             </item>
                                             <item>
                                                 <widget class="QTableWidget" name="currentPlaylistTable">
