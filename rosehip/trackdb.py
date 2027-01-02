@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: 2026 xxkfqz
+# SPDX-FileCopyrightText: 2026-2027 xxkfqz
 
 """
 trackdb.py - SQLite music library management with romanization.
@@ -87,6 +87,7 @@ SCHEMA_SQL = r"""
 CREATE TABLE IF NOT EXISTS tracks (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     file_path           TEXT NOT NULL,
+    dir_path            TEXT NOT NULL DEFAULT '',
     cue_start_secs      REAL,
     file_size_bytes     INTEGER NOT NULL,
     file_mtime_ms       INTEGER NOT NULL,
@@ -155,6 +156,14 @@ CREATE INDEX IF NOT EXISTS ix_tracks_rating       ON tracks(rating DESC)
                                                   WHERE deleted_at_ms IS NULL AND rating IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_tracks_date_added   ON tracks(date_added_ms DESC) WHERE deleted_at_ms IS NULL;
 CREATE INDEX IF NOT EXISTS ix_tracks_mtime        ON tracks(file_mtime_ms) WHERE deleted_at_ms IS NULL;
+CREATE INDEX IF NOT EXISTS ix_tracks_sort
+    ON tracks(year,
+              album COLLATE NOCASE,
+              dir_path,
+              disc_number,
+              track_number,
+              title COLLATE NOCASE)
+    WHERE deleted_at_ms IS NULL;
 
 CREATE VIEW IF NOT EXISTS tracks_search_src AS
 SELECT
@@ -525,6 +534,7 @@ class TrackDB:
 
         return {
             "file_path": file_path,
+            "dir_path": os.path.dirname(file_path) or "",
             "cue_start_secs": item.get("cue_start_secs"),
             "file_size_bytes": size,
             "file_mtime_ms": mtime,
@@ -814,6 +824,7 @@ class TrackDB:
             WHERE t.deleted_at_ms IS NULL {fts_clause} {where_extra}
             ORDER BY t.year,
                      t.album COLLATE NOCASE,
+                     t.dir_path,
                      t.disc_number,
                      t.track_number,
                      t.title COLLATE NOCASE
@@ -1305,8 +1316,11 @@ class TrackDB:
                 SELECT t.id FROM tracks t {join}
                 WHERE t.deleted_at_ms IS NULL {fts_clause}
                   AND TRIM(COALESCE(t.artist,'')) = ''
-                ORDER BY t.album COLLATE NOCASE, t.disc_number,
-                         t.track_number, t.title COLLATE NOCASE
+                ORDER BY t.album COLLATE NOCASE,
+                     t.dir_path,
+                     t.disc_number,
+                     t.track_number,
+                     t.title COLLATE NOCASE
             """
             params = prefix
         else:
@@ -1314,8 +1328,11 @@ class TrackDB:
                 SELECT t.id FROM tracks t {join}
                 WHERE t.deleted_at_ms IS NULL {fts_clause}
                   AND t.artist = ?
-                ORDER BY t.album COLLATE NOCASE, t.disc_number,
-                         t.track_number, t.title COLLATE NOCASE
+                ORDER BY t.album COLLATE NOCASE,
+                     t.dir_path,
+                     t.disc_number,
+                     t.track_number,
+                     t.title COLLATE NOCASE
             """
             params = prefix + (artist,)
         return [r[0] for r in self.conn.execute(sql, params).fetchall()]
@@ -1344,7 +1361,10 @@ class TrackDB:
                 SELECT t.id FROM tracks t {join}
                 WHERE t.deleted_at_ms IS NULL {fts_clause}
                   AND TRIM(COALESCE(t.album,'')) = ''
-                ORDER BY t.disc_number, t.track_number, t.title COLLATE NOCASE
+                ORDER BY t.dir_path,
+                     t.disc_number,
+                     t.track_number,
+                     t.title COLLATE NOCASE
             """
             params = prefix
         else:
@@ -1353,7 +1373,10 @@ class TrackDB:
                 WHERE t.deleted_at_ms IS NULL {fts_clause}
                   AND t.album = ?
                   AND COALESCE(t.album_artist, '') = ?
-                ORDER BY t.disc_number, t.track_number, t.title COLLATE NOCASE
+                ORDER BY t.dir_path,
+                     t.disc_number,
+                     t.track_number,
+                     t.title COLLATE NOCASE
             """
             params = prefix + (album, album_artist)
         return [r[0] for r in self.conn.execute(sql, params).fetchall()]

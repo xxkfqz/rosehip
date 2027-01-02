@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: 2026 xxkfqz
+# SPDX-FileCopyrightText: 2026-2027 xxkfqz
 
 """main_window.py - Rosehip main window."""
 from __future__ import annotations
@@ -662,6 +662,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
                 WHERE deleted_at_ms IS NULL
                 ORDER BY year,
                          album COLLATE NOCASE,
+                         dir_path,
                          disc_number,
                          track_number,
                          title COLLATE NOCASE
@@ -673,6 +674,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             WHERE deleted_at_ms IS NULL
             ORDER BY year,
                      album COLLATE NOCASE,
+                     dir_path,
                      disc_number,
                      track_number,
                      title COLLATE NOCASE
@@ -912,15 +914,11 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
 
     @staticmethod
     def _sort_by_album_track(tracks) -> list:
-        """Sorts tracks for display: year → album → disc → track → title.
-
-        Matches the SQL ORDER BY used in `_fetch_tracks` and
-        `_query_filtered_tracks`. Tracks without a year sort first
-        (SQLite NULL-first semantics).
-        """
+        """Sorts tracks for display: year → album → directory → disc → track → title."""
         return sorted(tracks, key=lambda t: (
             (t["year"] is not None, t["year"] or 0),
             (t["album"] or "").lower(),
+            (t["dir_path"] or "").lower(),
             t["disc_number"] or 0,
             t["track_number"] or 0,
             (t["title"] or "").lower(),
@@ -971,6 +969,7 @@ class RosehipMainWindow(QMainWindow, Ui_MainWindow):
             WHERE t.deleted_at_ms IS NULL {fts_clause} {artist_clause} {album_clause}
             ORDER BY t.year,
                      t.album COLLATE NOCASE,
+                     t.dir_path,
                      t.disc_number,
                      t.track_number,
                      t.title COLLATE NOCASE
