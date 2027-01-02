@@ -140,16 +140,6 @@
                 </widget>
             </item>
             <item>
-                <widget class="QLabel" name="noticesLabel">
-                    <property name="text">
-                        <string notr="true">Full notices: THIRD_PARTY_NOTICES.md</string>
-                    </property>
-                    <property name="wordWrap">
-                        <bool>true</bool>
-                    </property>
-                </widget>
-            </item>
-            <item>
                 <widget class="QDialogButtonBox" name="buttonBox">
                     <property name="standardButtons">
                         <set>QDialogButtonBox::StandardButton::Close</set>

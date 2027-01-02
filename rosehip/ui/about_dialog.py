@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: <YEAR> <AUTHOR>
+# SPDX-FileCopyrightText: 2026-2027 xxkfqz
 
 """about_dialog.py — Rosehip "About" dialog."""
 from __future__ import annotations
@@ -63,7 +63,6 @@ class AboutDialog(QDialog, Ui_AboutDialog):
         self._setup_version()
         self._setup_links()
         self._setup_dependencies()
-        self._setup_notices()
 
         self.buttonBox.rejected.connect(self.reject)
 
@@ -106,8 +105,3 @@ class AboutDialog(QDialog, Ui_AboutDialog):
             "</table>"
         )
         self.dependenciesView.setHtml(html)
-
-    def _setup_notices(self) -> None:
-        self.noticesLabel.setText(
-            self.tr("Full notices: %1").replace("%1", NOTICES_FILE)
-        )
